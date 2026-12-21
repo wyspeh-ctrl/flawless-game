@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLAWLESS — As Aventuras Mágicas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09152b;color:white;font-family:Arial,sans-serif;text-align:center}
+header{padding:20px;background:#101f3b}
+.logo{font-size:32px;font-weight:900;background:linear-gradient(90deg,red,white);color:transparent;background-clip:text}
+small{color:#b9c9e6}
+main{padding:18px;max-width:850px;margin:auto}
+.panel{background:#142746;padding:20px;border-radius:18px;margin:15px 0}
+input{padding:13px;border-radius:9px;border:0;margin:6px;width:90%;max-width:300px}
+button{padding:12px 18px;border:0;border-radius:10px;background:#263e63;color:white;font-weight:bold;margin:5px}
+.green{background:#16a765;width:90%;max-width:350px;font-size:18px}
+.elements{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.element{min-height:65px;border:1px solid #6682aa}
+.element:focus,.element.selected{outline:2px solid white;background:#42618c}
+#game{display:none}
+#world{height:55vh;min-height:250px;border-radius:20px;background:linear-gradient(#a8d9ed 0 48%,#e7f5fa 48%);position:relative;overflow:hidden}
+.tree{position:absolute;font-size:55px}
+.player{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:48px}
+#pauseMenu{display:none;position:absolute;inset:0;background:#06132ddd;align-items:center;justify-content:center;flex-direction:column}
+.powers{display:flex;justify-content:center;gap:15px;margin-top:15px}
+.powers button{width:75px;height:65px;background:#243c62}
+#profile,#shop{display:none}
+@media(orientation:portrait){body:after{content:"Gire o celular para jogar na horizontal.";position:fixed;inset:0;background:#09152b;display:grid;place-items:center;padding:30px;font-size:22px;font-weight:bold;z-index:10}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">❄ FLAWLESS</div>
+<small>AS AVENTURAS MÁGICAS</small>
+</header>
+<main>
+<section id="login" class="panel">
+<h2>Bem-vindo ao mundo mágico!</h2>
+<input id="username" placeholder="Seu usuário">
+<input id="password" type="password" placeholder="Sua senha">
+<br>
+<button onclick="enter()">ENTRAR</button>
+<button onclick="enter()">CADASTRAR</button>
+<p id="message"></p>
+</section>
+
+<section id="home" style="display:none">
+<h2>Olá, <span id="nick"></span>!</h2>
+<div class="panel">
+<h3>Escolha sua magia</h3>
+<div class="elements" id="elements"></div>
+<br>
+<button class="green" onclick="startGame()">JOGAR</button>
+</div>
+<div class="panel">
+<h3>❄ Menu</h3>
+<button onclick="showProfile()">Meu perfil</button>
+<button onclick="showShop()">Loja de magias</button>
+<button onclick="ranking()">Ranking</button>
+<button onclick="createRoom()">Criar sala</button>
+<button onclick="joinRoom()">Entrar com código</button>
+<p id="info"></p>
+</div>
+</section>
+
+<section id="profile" class="panel">
+<h2>Meu perfil</h2>
+<input placeholder="Sua biografia">
+<input type="file" accept="image/*">
+<button onclick="back()">Voltar</button>
+</section>
+
+<section id="shop" class="panel">
+<h2>Loja mágica</h2>
+<p>Suas magias e futuras compras aparecerão aqui.</p>
+<button onclick="back()">Voltar</button>
+</section>
+
+<section id="game">
+<div style="display:flex;justify-content:space-between">
+<b>❄ FLAWLESS</b>
+<button onclick="pause()">＝</button>
+</div>
+<div id="world">
+<div class="tree" style="left:8%;top:10%">🎄</div>
+<div class="tree" style="right:8%;top:15%">🎄</div>
+<div class="tree" style="left:25%;bottom:5%">🎄</div>
+<div class="tree" style="right:25%;bottom:5%">🎄</div>
+<div class="player" id="player">🧙</div>
+<div id="pauseMenu">
+<h2>PARTIDA PAUSADA</h2>
+<button onclick="pause()">VOLTAR</button>
+<button onclick="alert('Áudio mutado nesta prévia!')">MUTAR PARTIDA</button>
+<button onclick="leave()">SAIR DA PARTIDA</button>
+</div>
+</div>
+<div class="powers">
+<button onclick="power('Q')">Q<small>Poder Q</small></button>
+<button onclick="power('R')">R<small>Poder R</small></button>
+<button onclick="power('T')">T<small>Poder T</small></button>
+</div>
+<p>Use as setas para movimentar seu personagem.</p>
+<div>
+<button onclick="move(-15,0)">←</button>
+<button onclick="move(0,-15)">↑</button>
+<button onclick="move(0,15)">↓</button>
+<button onclick="move(15,0)">→</button>
+</div>
+</section>
+</main>
+<script>
+const names=["Fogo","Água","Ar","Terra","Gelo","Luz","Sombra","Cristal","Tempo","Sangue","Metal","Vida","Amor","Natureza","Psycho","Flawless"];
+const colors=["#e74c3c","#3498db","#eee","#9b7653","#80deea","#ffd54f","#8e44ad","#00c9d8","#b0bec5","#8e2430","#90a4ae","#66bb6a","#f48fb1","#2e8b57","#b39ddb","#f04444"];
+let selected="",x=50,y=50,nick="";
+const el=document.getElementById("elements");
+names.forEach((n,i)=>{
+ let b=document.createElement("button");
+ b.className="element";
+ b.textContent="✦ "+n;
+ b.style.borderColor=colors[i];
+ b.onclick=()=>{
+ selected=n;
+ document.querySelectorAll(".element").forEach(a=>a.classList.remove("selected"));
+ b.classList.add("selected");
+ };
+ el.appendChild(b);
+});
+function enter(){
+ nick=document.getElementById("username").value.trim();
+ if(!nick){document.getElementById("message").textContent="Digite seu usuário!";return}
+ document.getElementById("nick").textContent=nick;
+ show("home");
+}
+function show(id){
+ ["login","home","profile","shop","game"].forEach(s=>document.getElementById(s).style.display=s===id?(s==="game"?"block":"block"):"none");
+}
+function startGame(){
+ if(!selected){alert("Escolha uma magia primeiro!");return}
+ show("game");
+}
+function pause(){
+ let p=document.getElementById("pauseMenu");
+ p.style.display=p.style.display==="flex"?"none":"flex";
+}
+function leave(){show("home")}
+function move(dx,dy){
+ x=Math.max(5,Math.min(95,x+dx/5));
+ y=Math.max(5,Math.min(95,y+dy/5));
+ document.getElementById("player").style.left=x+"%";
+ document.getElementById("player").style.top=y+"%";
+}
+function power(k){alert("Poder "+k+" de "+selected+"!")}
+function showProfile(){show("profile")}
+function showShop(){show("shop")}
+function back(){show("home")}
+function ranking(){alert("O ranking será conectado ao servidor multiplayer.")}
+function createRoom(){let c=Math.random().toString(36).substring(2,8).toUpperCase();document.getElementById("info").textContent="Código da sala: "+c}
+function joinRoom(){let c=prompt("Digite o código da sala:");if(c)document.getElementById("info").textContent="Código informado: "+c+" (servidor ainda não conectado)."}
+</script>
+</body>
+</html>
